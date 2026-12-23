@@ -1,0 +1,134 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Issue Queue</h1>
+      <p>Showing issues strictly scoped to your authenticated tenant.</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="loadIssues()" [disabled]="loading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (errorMessage(); as error) {
+    <div class="alert-error" role="alert">{{ error }}</div>
+  }
+
+  <section class="card new-issue-card" aria-labelledby="new-issue-heading">
+    <h2 id="new-issue-heading">New Issue</h2>
+
+    @if (formError(); as err) {
+      <div class="alert-error" role="alert">{{ err }}</div>
+    }
+
+    <form class="issue-form" [formGroup]="newIssueForm" (ngSubmit)="createIssue()">
+      <div class="field">
+        <div class="label-row">
+          <label for="issue-title">Title</label>
+          <span class="char-count">{{ newIssueForm.controls.title.value.length }} / 120</span>
+        </div>
+        <input
+          id="issue-title"
+          type="text"
+          formControlName="title"
+          maxlength="120"
+          placeholder="Short summary (3–120 characters)"
+        />
+        @if (newIssueForm.controls.title.touched && newIssueForm.controls.title.invalid) {
+          <span class="field-error">Title must be between 3 and 120 characters.</span>
+        }
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="issue-description">Description</label>
+          <span class="char-count">{{ newIssueForm.controls.description.value.length }} / 2000</span>
+        </div>
+        <textarea
+          id="issue-description"
+          rows="3"
+          formControlName="description"
+          maxlength="2000"
+          placeholder="Steps to reproduce or expected behavior (5–2000 characters)"
+        ></textarea>
+        @if (newIssueForm.controls.description.touched && newIssueForm.controls.description.invalid) {
+          <span class="field-error">Description must be between 5 and 2000 characters.</span>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="creating()">
+          @if (creating()) {
+            Creating…
+          } @else {
+            Create Issue
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="queue-section" aria-label="Filtered issues">
+    <div class="filter-bar" role="tablist" aria-label="Filter by status">
+      @for (filter of filterOptions; track filter) {
+        <button
+          type="button"
+          role="tab"
+          class="filter-pill"
+          [class.active]="activeFilter() === filter"
+          [attr.aria-selected]="activeFilter() === filter"
+          (click)="setFilter(filter)"
+        >
+          {{ formatStatusLabel(filter) }}
+          <span class="count">{{ counts()[filter] }}</span>
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state">Loading issues…</div>
+    } @else if (filteredIssues().length === 0) {
+      <div class="empty-state">
+        No issues match the <strong>{{ formatStatusLabel(activeFilter()) }}</strong> filter.
+      </div>
+    } @else {
+      <div class="issue-list">
+        @for (issue of filteredIssues(); track issue.id) {
+          <article class="card issue-card">
+            <div class="issue-main">
+              <h3>{{ issue.title }}</h3>
+              <p class="issue-desc">{{ issue.description }}</p>
+              <div class="issue-meta">
+                <span>ID: <code>{{ issue.id.slice(0, 8) }}</code></span>
+                <span>Created: {{ issue.createdAtUtc | date: 'medium' : 'UTC' }} UTC</span>
+              </div>
+            </div>
+
+            <div class="issue-status">
+              @if (auth.canUpdateIssueStatus()) {
+                <label class="sr-only" [for]="'status-' + issue.id">Status for {{ issue.title }}</label>
+                <select
+                  [id]="'status-' + issue.id"
+                  class="status-select"
+                  [class]="'status-select status-' + issue.status.toLowerCase()"
+                  [value]="issue.status"
+                  [disabled]="updatingId() === issue.id"
+                  (change)="onStatusChange(issue, $event)"
+                >
+                  @for (s of statuses; track s) {
+                    <option [value]="s" [selected]="s === issue.status">
+                      {{ formatStatusLabel(s) }}
+                    </option>
+                  }
+                </select>
+              } @else {
+                <span class="status-pill" [class]="'status-pill status-' + issue.status.toLowerCase()">
+                  {{ formatStatusLabel(issue.status) }}
+                </span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,101 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-header">
+      <span class="eyebrow">Multi-Tenant Issue Tracker</span>
+      <h1>Sign in to your workspace</h1>
+      <p>Authentication issues a signed JWT scoped to a single tenant and role.</p>
+    </div>
+
+    @if (errorMessage(); as message) {
+      <div
+        class="alert"
+        [class.alert-auth]="errorKind() === 'auth'"
+        [class.alert-rate]="errorKind() === 'rate-limit'"
+        role="alert"
+      >
+        <strong>
+          @if (errorKind() === 'rate-limit') {
+            Rate limit reached:
+          } @else if (errorKind() === 'auth') {
+            Sign-in rejected:
+          } @else {
+            Error:
+          }
+        </strong>
+        {{ message }}
+      </div>
+    }
+
+    <form class="login-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="field">
+        <label for="tenantId">Tenant ID</label>
+        <input
+          id="tenantId"
+          type="text"
+          formControlName="tenantId"
+          placeholder="11111111-1111-1111-1111-111111111111"
+          autocomplete="organization"
+        />
+        @if (form.controls.tenantId.touched && form.controls.tenantId.invalid) {
+          <span class="field-error">Tenant ID is required.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="admin@acme.test"
+          autocomplete="username"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field-error">Enter a valid email address.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="••••••••••••"
+          autocomplete="current-password"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field-error">Password is required.</span>
+        }
+      </div>
+
+      <button type="submit" class="btn-primary" [disabled]="submitting()">
+        @if (submitting()) {
+          Signing in…
+        } @else {
+          Sign in
+        }
+      </button>
+    </form>
+
+    <section class="demo-box" aria-label="Demo Accounts">
+      <div class="demo-box-header">
+        <h2>Demo Accounts</h2>
+        <span>Click to quick-fill credentials</span>
+      </div>
+
+      <div class="demo-grid">
+        @for (account of demoAccounts; track account.email) {
+          <button
+            type="button"
+            class="demo-btn"
+            (click)="fillDemoAccount(account)"
+          >
+            <span class="demo-label">{{ account.label }}</span>
+            <span class="demo-meta">{{ account.company }} · {{ account.email }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+</div>

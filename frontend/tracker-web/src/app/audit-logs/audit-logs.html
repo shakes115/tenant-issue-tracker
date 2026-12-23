@@ -1,0 +1,71 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Audit Logs</h1>
+      <p>Append-only security trail for your tenant (latest 100 events).</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="loadLogs()" [disabled]="loading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (errorMessage(); as error) {
+    <div class="alert-error" role="alert">{{ error }}</div>
+  }
+
+  <div class="filter-bar" role="tablist" aria-label="Filter by action">
+    @for (action of actionFilters; track action) {
+      <button
+        type="button"
+        role="tab"
+        class="filter-pill"
+        [class.active]="activeAction() === action"
+        [attr.aria-selected]="activeAction() === action"
+        (click)="setActionFilter(action)"
+      >
+        {{ action }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="empty-state">Loading audit logs…</div>
+  } @else if (filteredLogs().length === 0) {
+    <div class="empty-state">No audit log entries recorded for this filter yet.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th scope="col">Timestamp (UTC)</th>
+            <th scope="col">Action</th>
+            <th scope="col">Actor User ID</th>
+            <th scope="col">Target Type</th>
+            <th scope="col">Target ID</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of filteredLogs(); track log.id) {
+            <tr>
+              <td class="nowrap">{{ log.createdAtUtc | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}</td>
+              <td>
+                <span class="action-pill" [class]="'action-pill action-' + log.action.toLowerCase()">
+                  {{ log.action }}
+                </span>
+              </td>
+              <td>
+                @if (log.actorUserId; as actorId) {
+                  <code>{{ actorId }}</code>
+                } @else {
+                  <span class="muted">Anonymous</span>
+                }
+              </td>
+              <td>{{ log.targetType }}</td>
+              <td><code>{{ log.targetId }}</code></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
