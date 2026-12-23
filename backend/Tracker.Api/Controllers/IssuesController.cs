@@ -1,25 +1,34 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Tracker.Api.Auth;
+using Tracker.Api.Contracts;
 using Tracker.Api.Data;
 using Tracker.Api.Models;
+using Tracker.Api.Services;
 
 namespace Tracker.Api.Controllers;
 
 [ApiController]
 [Route("api/issues")]
 [Authorize]
+[EnableRateLimiting("api")]
 public class IssuesController : ControllerBase
 {
     private readonly TrackerDbContext _db;
     private readonly ITenantContext _tenantContext;
+    private readonly IAuditLogger _auditLogger;
 
-    public IssuesController(TrackerDbContext db, ITenantContext tenantContext)
+    public IssuesController(
+        TrackerDbContext db,
+        ITenantContext tenantContext,
+        IAuditLogger auditLogger)
     {
         _db = db;
         _tenantContext = tenantContext;
+        _auditLogger = auditLogger;
     }
 
     [HttpGet]
@@ -88,11 +97,12 @@ public class IssuesController : ControllerBase
         }
 
         var trimmedTitle = request.Title.Trim();
-        if (string.IsNullOrEmpty(trimmedTitle))
+        var trimmedDescription = request.Description.Trim();
+        if (trimmedTitle.Length < 3 || trimmedDescription.Length < 5)
         {
             return Problem(
-                title: "Invalid title",
-                detail: "Title cannot be empty or whitespace.",
+                title: "Invalid issue payload",
+                detail: "Title must be at least 3 non-whitespace characters and Description at least 5 non-whitespace characters.",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
@@ -102,7 +112,7 @@ public class IssuesController : ControllerBase
             Id = Guid.NewGuid(),
             TenantId = tenantId.Value,
             Title = trimmedTitle,
-            Description = request.Description?.Trim() ?? string.Empty,
+            Description = trimmedDescription,
             Status = IssueStatuses.Open,
             CreatedByUserId = userId,
             CreatedAtUtc = DateTime.UtcNow
@@ -158,7 +168,15 @@ public class IssuesController : ControllerBase
                 statusCode: StatusCodes.Status404NotFound);
         }
 
+        var oldStatus = issue.Status;
         issue.Status = request.Status;
+
+        _auditLogger.Stage(
+            User,
+            AuditActions.IssueStatusChanged,
+            "Issue",
+            $"{issue.Id}:{oldStatus}->{issue.Status}");
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return Ok(new IssueResponse(

@@ -4,8 +4,8 @@ namespace Tracker.Api.Models;
 
 public sealed record LoginRequest(
     [Required] Guid TenantId,
-    [Required, EmailAddress] string Email,
-    [Required] string Password);
+    [Required, EmailAddress, StringLength(256)] string Email,
+    [Required, StringLength(128, MinimumLength = 1)] string Password);
 
 public sealed record LoginResponse(
     string AccessToken,

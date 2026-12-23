@@ -1,24 +1,33 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Tracker.Api.Auth;
+using Tracker.Api.Contracts;
 using Tracker.Api.Data;
 using Tracker.Api.Models;
+using Tracker.Api.Services;
 
 namespace Tracker.Api.Controllers;
 
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = "Admin")]
+[EnableRateLimiting("api")]
 public class UsersController : ControllerBase
 {
     private readonly TrackerDbContext _db;
     private readonly ITenantContext _tenantContext;
+    private readonly IAuditLogger _auditLogger;
 
-    public UsersController(TrackerDbContext db, ITenantContext tenantContext)
+    public UsersController(
+        TrackerDbContext db,
+        ITenantContext tenantContext,
+        IAuditLogger auditLogger)
     {
         _db = db;
         _tenantContext = tenantContext;
+        _auditLogger = auditLogger;
     }
 
     [HttpGet]
@@ -69,7 +78,15 @@ public class UsersController : ControllerBase
                 statusCode: StatusCodes.Status404NotFound);
         }
 
+        var oldRole = user.Role;
         user.Role = request.Role;
+
+        _auditLogger.Stage(
+            User,
+            AuditActions.UserRoleChanged,
+            "User",
+            $"{user.Id}:{oldRole}->{user.Role}");
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return Ok(new UserResponse(user.Id, user.TenantId, user.Email, user.Role));
