@@ -81,6 +81,14 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("LocalAngular", policy =>
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -97,6 +105,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("LocalAngular");
+}
 
 app.UseAuthentication();
 app.UseRateLimiter();
