@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Tracker.Api.Models;
 
 public sealed record UserResponse(
@@ -7,9 +5,6 @@ public sealed record UserResponse(
     Guid TenantId,
     string Email,
     string Role);
-
-public sealed record UpdateUserRoleRequest(
-    [Required] string Role);
 
 public sealed record AuditLogResponse(
     Guid Id,

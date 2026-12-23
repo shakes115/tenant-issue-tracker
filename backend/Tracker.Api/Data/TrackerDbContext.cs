@@ -39,4 +39,41 @@ public class TrackerDbContext : DbContext
         modelBuilder.Entity<AuditLog>()
             .HasQueryFilter(a => _tenantContext.TenantId != null && a.TenantId == _tenantContext.TenantId);
     }
+
+    public override int SaveChanges()
+    {
+        BlockAuditLogMutations();
+        return base.SaveChanges();
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        BlockAuditLogMutations();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        BlockAuditLogMutations();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        BlockAuditLogMutations();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void BlockAuditLogMutations()
+    {
+        var mutated = ChangeTracker.Entries<AuditLog>()
+            .Any(e => e.State is EntityState.Modified or EntityState.Deleted);
+
+        if (mutated)
+        {
+            throw new InvalidOperationException("AuditLogs are append-only and cannot be updated or deleted.");
+        }
+    }
 }
