@@ -11,7 +11,7 @@ using Tracker.Api.Services;
 namespace Tracker.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/auth")]
 public class AuthController : ControllerBase
 {
     private readonly TrackerDbContext _db;
